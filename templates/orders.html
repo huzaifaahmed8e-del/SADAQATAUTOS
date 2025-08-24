@@ -239,7 +239,7 @@
                     </div>
                     <div class="col-md-3">
                         <div class="mb-3">
-                            <h4 class="text-info">Rs {{ "%.2f"|format((orders|sum(attribute='total_amount')) / (orders|length)) if orders|length > 0 else 0.0) }}</h4>
+                            <h4 class="text-info">Rs {% if orders|length > 0 %}{{ "%.2f"|format((orders|sum(attribute='total_amount')) / (orders|length)) }}{% else %}0.00{% endif %}</h4>
                             <small class="text-muted">Average Order</small>
                         </div>
                     </div>
