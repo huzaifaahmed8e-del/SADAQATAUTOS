@@ -1,0 +1,281 @@
+{% extends "base.html" %}
+
+{% block title %}Order History - Auto Parts Order Management{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1 class="h2">
+                <i class="fas fa-history me-2"></i>
+                Order History
+            </h1>
+            <div>
+                <a href="{{ url_for('order') }}" class="btn btn-primary">
+                    <i class="fas fa-plus me-1"></i> Create New Order
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Search and Filter Section -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card order-filters">
+            <div class="card-header">
+                <h6 class="card-title mb-0">
+                    <i class="fas fa-filter me-2"></i>
+                    Filter Orders
+                </h6>
+            </div>
+            <div class="card-body">
+                <form method="GET" id="orderFilters" class="row g-3 align-items-end">
+                    <div class="col-md-4">
+                        <label for="search" class="form-label">Customer Name</label>
+                        <input type="text" class="form-control" id="search" name="search" 
+                               placeholder="Search by customer name..." value="{{ search }}">
+                    </div>
+                    <div class="col-md-3">
+                        <label for="date_from" class="form-label">From Date</label>
+                        <input type="date" class="form-control" id="date_from" name="date_from" 
+                               value="{{ date_from }}">
+                    </div>
+                    <div class="col-md-3">
+                        <label for="date_to" class="form-label">To Date</label>
+                        <input type="date" class="form-control" id="date_to" name="date_to" 
+                               value="{{ date_to }}">
+                    </div>
+                    <div class="col-md-2">
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-search me-1"></i> Filter
+                            </button>
+                            {% if search or date_from or date_to %}
+                            <button type="button" class="btn btn-outline-secondary" onclick="clearFilters()">
+                                <i class="fas fa-times me-1"></i> Clear
+                            </button>
+                            {% endif %}
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Orders Table -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-list me-2"></i>
+                    Orders ({{ orders|length }} found)
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if orders %}
+                <div class="table-responsive">
+                    <table class="table table-dark table-striped table-hover">
+                        <thead>
+                            <tr>
+                                <th>Order #</th>
+                                <th>Customer</th>
+                                <th>Date & Time</th>
+                                <th>Items</th>
+                                <th>Total Amount</th>
+                                <th width="120">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for order in orders %}
+                            <tr class="order-row">
+                                <td>
+                                    <strong class="text-primary">#{{ order.order_number }}</strong>
+                                </td>
+                                <td>{{ order.customer_name }}</td>
+                                <td>
+                                    <div>{{ order.date_time.strftime('%m/%d/%Y') }}</div>
+                                    <small class="text-muted">{{ order.date_time.strftime('%I:%M %p') }}</small>
+                                </td>
+                                <td>
+                                    <span class="badge bg-info">{{ order.items|length }} items</span>
+                                </td>
+                                <td>
+                                    <strong class="text-success">Rs {{ "%.2f"|format(order.total_amount) }}</strong>
+                                </td>
+                                <td>
+                                    <div class="d-flex gap-1">
+                                        <a href="{{ url_for('download_pdf', order_id=order.id) }}" 
+                                           class="btn btn-outline-primary btn-sm" title="Download PDF">
+                                            <i class="fas fa-download"></i>
+                                        </a>
+                                        <button type="button" class="btn btn-outline-info btn-sm" 
+                                                data-bs-toggle="modal" data-bs-target="#orderModal{{ order.id }}" 
+                                                title="View Details">
+                                            <i class="fas fa-eye"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-5">
+                    <i class="fas fa-search fa-3x text-muted mb-3"></i>
+                    <h5 class="text-muted">No Orders Found</h5>
+                    <p class="text-muted">
+                        {% if search or date_from or date_to %}
+                            No orders match your search criteria.
+                        {% else %}
+                            No orders have been created yet.
+                        {% endif %}
+                    </p>
+                    <a href="{{ url_for('order') }}" class="btn btn-primary">
+                        <i class="fas fa-plus me-1"></i> Create First Order
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Order Detail Modals -->
+{% for order in orders %}
+<div class="modal fade" id="orderModal{{ order.id }}" tabindex="-1" aria-labelledby="orderModalLabel{{ order.id }}" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content bg-dark">
+            <div class="modal-header">
+                <h5 class="modal-title" id="orderModalLabel{{ order.id }}">
+                    <i class="fas fa-file-invoice me-2"></i>Order #{{ order.order_number }} Details
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <!-- Order Information -->
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <strong>Customer:</strong> {{ order.customer_name }}
+                    </div>
+                    <div class="col-md-6">
+                        <strong>Date:</strong> {{ order.date_time.strftime('%m/%d/%Y %I:%M %p') }}
+                    </div>
+                </div>
+                
+                <!-- Order Items -->
+                <h6 class="mb-3">Order Items:</h6>
+                <div class="table-responsive">
+                    <table class="table table-sm table-dark">
+                        <thead>
+                            <tr>
+                                <th>Code</th>
+                                <th>Description</th>
+                                <th>Qty</th>
+                                <th>Unit Price</th>
+                                <th>Total</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in order.items %}
+                            <tr>
+                                <td>{{ item.product_code or 'N/A' }}</td>
+                                <td>{{ item.product_name }}</td>
+                                <td>{{ item.qty }}</td>
+                                <td>Rs {{ "%.2f"|format(item.unit_price) }}</td>
+                                <td>Rs {{ "%.2f"|format(item.line_total) }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                        <tfoot>
+                            <tr class="table-primary">
+                                <th colspan="4">Total Amount:</th>
+                                <th>Rs {{ "%.2f"|format(order.total_amount) }}</th>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times me-1"></i> Close
+                </button>
+                <a href="{{ url_for('download_pdf', order_id=order.id) }}" class="btn btn-primary">
+                    <i class="fas fa-download me-1"></i> Download PDF
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endfor %}
+
+<!-- Order Statistics -->
+{% if orders %}
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="card-title mb-0">
+                    <i class="fas fa-chart-bar me-2"></i>
+                    Order Statistics
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-md-3">
+                        <div class="mb-3">
+                            <h4 class="text-primary">{{ orders|length }}</h4>
+                            <small class="text-muted">Total Orders</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="mb-3">
+                            <h4 class="text-success">Rs {{ "%.2f"|format(orders|sum(attribute='total_amount')) }}</h4>
+                            <small class="text-muted">Total Revenue</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="mb-3">
+                            <h4 class="text-info">Rs {{ "%.2f"|format((orders|sum(attribute='total_amount')) / (orders|length)) if orders|length > 0 else 0.0) }}</h4>
+                            <small class="text-muted">Average Order</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="mb-3">
+                            <h4 class="text-warning">{{ orders|map(attribute='items')|map('length')|sum }}</h4>
+                            <small class="text-muted">Total Items</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// Auto-focus on search field if no filters are applied
+document.addEventListener('DOMContentLoaded', function() {
+    const searchField = document.getElementById('search');
+    if (searchField && !searchField.value && !document.getElementById('date_from').value && !document.getElementById('date_to').value) {
+        searchField.focus();
+    }
+});
+
+// Quick date filters
+function setQuickFilter(days) {
+    const today = new Date();
+    const fromDate = new Date(today.getTime() - (days * 24 * 60 * 60 * 1000));
+    
+    document.getElementById('date_from').value = fromDate.toISOString().split('T')[0];
+    document.getElementById('date_to').value = today.toISOString().split('T')[0];
+    
+    filterOrders();
+}
+</script>
+{% endblock %}

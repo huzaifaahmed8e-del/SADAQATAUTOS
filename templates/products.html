@@ -1,0 +1,209 @@
+{% extends "base.html" %}
+
+{% block title %}Products - Auto Parts Order Management{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1 class="h2">
+                <i class="fas fa-cog me-2"></i>
+                Product Management
+            </h1>
+            <div>
+                <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addProductModal">
+                    <i class="fas fa-plus me-1"></i> Add Product
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Search and Filter Section -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                <form method="GET" class="row g-3 align-items-end">
+                    <div class="col-md-8">
+                        <label for="search" class="form-label">Search Products</label>
+                        <input type="text" class="form-control" id="search" name="search" 
+                               placeholder="Search by code or description..." value="{{ search }}">
+                    </div>
+                    <div class="col-md-4">
+                        <div class="d-grid gap-2 d-md-flex">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-search me-1"></i> Search
+                            </button>
+                            {% if search %}
+                            <a href="{{ url_for('products') }}" class="btn btn-outline-secondary">
+                                <i class="fas fa-times me-1"></i> Clear
+                            </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Products Table -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-list me-2"></i>
+                    Products ({{ products|length }} found)
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if products %}
+                <div class="table-responsive">
+                    <table class="table table-dark table-striped table-hover">
+                        <thead>
+                            <tr>
+                                <th>Code</th>
+                                <th>Description</th>
+                                <th>Price</th>
+                                <th width="150">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for product in products %}
+                            <tr data-product-id="{{ product.id }}">
+                                <td>{{ product.code or 'N/A' }}</td>
+                                <td>{{ product.description }}</td>
+                                <td>Rs {{ "%.2f"|format(product.price) }}</td>
+                                <td class="product-actions">
+                                    <button type="button" class="btn btn-outline-primary btn-sm" 
+                                            onclick="editProduct({{ product.id }})" title="Edit Product">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                    <button type="button" class="btn btn-outline-danger btn-sm" 
+                                            onclick="deleteProduct({{ product.id }}, '{{ product.description|e }}')" title="Delete Product">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-5">
+                    <i class="fas fa-search fa-3x text-muted mb-3"></i>
+                    <h5 class="text-muted">No Products Found</h5>
+                    <p class="text-muted">
+                        {% if search %}
+                            No products match your search criteria.
+                        {% else %}
+                            Start by adding your first product.
+                        {% endif %}
+                    </p>
+                    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addProductModal">
+                        <i class="fas fa-plus me-1"></i> Add Product
+                    </button>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Product Modal -->
+<div class="modal fade" id="addProductModal" tabindex="-1" aria-labelledby="addProductModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content bg-dark">
+            <div class="modal-header">
+                <h5 class="modal-title" id="addProductModalLabel">
+                    <i class="fas fa-plus me-2"></i>Add New Product
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="POST" action="{{ url_for('add_product') }}">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="productCode" class="form-label">Product Code</label>
+                        <input type="text" class="form-control" id="productCode" name="code" 
+                               placeholder="Enter product code (optional)">
+                        <div class="form-text">Leave empty if not applicable</div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="productDescription" class="form-label">Description *</label>
+                        <input type="text" class="form-control" id="productDescription" name="description" 
+                               placeholder="Enter product description" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="productPrice" class="form-label">Price (Rs) *</label>
+                        <input type="number" class="form-control" id="productPrice" name="price" 
+                               placeholder="0.00" step="0.01" min="0" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="fas fa-times me-1"></i> Cancel
+                    </button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save me-1"></i> Add Product
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Usage Statistics -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="card-title mb-0">
+                    <i class="fas fa-chart-bar me-2"></i>
+                    Product Statistics
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-md-4">
+                        <div class="mb-3">
+                            <h4 class="text-primary">{{ products|length }}</h4>
+                            <small class="text-muted">Total Products</small>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="mb-3">
+                            <h4 class="text-success">{{ products|selectattr('price', 'greaterthan', 0)|list|length }}</h4>
+                            <small class="text-muted">Priced Products</small>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="mb-3">
+                            <h4 class="text-info">{{ products|selectattr('code')|list|length }}</h4>
+                            <small class="text-muted">With Product Codes</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// Reset modal form when closed
+document.getElementById('addProductModal').addEventListener('hidden.bs.modal', function () {
+    this.querySelector('form').reset();
+});
+
+// Auto-focus on search field
+document.addEventListener('DOMContentLoaded', function() {
+    const searchField = document.getElementById('search');
+    if (searchField && !searchField.value) {
+        searchField.focus();
+    }
+});
+</script>
+{% endblock %}
