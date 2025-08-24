@@ -22,47 +22,51 @@
 <!-- Statistics Cards -->
 <div class="row mb-5">
     <div class="col-md-6 col-xl-3 mb-4">
-        <div class="card dashboard-card h-100">
-            <div class="card-body">
-                <div class="d-flex align-items-center">
-                    <div class="flex-grow-1">
-                        <h6 class="card-title text-muted mb-2">Total Products</h6>
-                        <div class="display-4">{{ total_products }}</div>
-                        <small class="text-success">
-                            <i class="fas fa-cog me-1"></i>
-                            Products in inventory
-                        </small>
-                    </div>
-                    <div class="ms-3">
-                        <div class="bg-primary bg-opacity-25 rounded-circle p-3">
-                            <i class="fas fa-cog fa-2x text-primary"></i>
+        <a href="{{ url_for('products') }}" class="text-decoration-none">
+            <div class="card dashboard-card h-100">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="flex-grow-1">
+                            <h6 class="card-title text-muted mb-2">Total Products</h6>
+                            <div class="display-4">{{ total_products }}</div>
+                            <small class="text-success">
+                                <i class="fas fa-cog me-1"></i>
+                                Products in inventory
+                            </small>
+                        </div>
+                        <div class="ms-3">
+                            <div class="bg-primary bg-opacity-25 rounded-circle p-3">
+                                <i class="fas fa-cog fa-2x text-primary"></i>
+                            </div>
                         </div>
                     </div>
                 </div>
             </div>
-        </div>
+        </a>
     </div>
 
     <div class="col-md-6 col-xl-3 mb-4">
-        <div class="card dashboard-card h-100">
-            <div class="card-body">
-                <div class="d-flex align-items-center">
-                    <div class="flex-grow-1">
-                        <h6 class="card-title text-muted mb-2">Total Orders</h6>
-                        <div class="display-4">{{ total_orders }}</div>
-                        <small class="text-info">
-                            <i class="fas fa-file-invoice me-1"></i>
-                            Orders processed
-                        </small>
-                    </div>
-                    <div class="ms-3">
-                        <div class="bg-info bg-opacity-25 rounded-circle p-3">
-                            <i class="fas fa-file-invoice fa-2x text-info"></i>
+        <a href="{{ url_for('orders') }}" class="text-decoration-none">
+            <div class="card dashboard-card h-100">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="flex-grow-1">
+                            <h6 class="card-title text-muted mb-2">Total Orders</h6>
+                            <div class="display-4">{{ total_orders }}</div>
+                            <small class="text-info">
+                                <i class="fas fa-file-invoice me-1"></i>
+                                Orders processed
+                            </small>
+                        </div>
+                        <div class="ms-3">
+                            <div class="bg-info bg-opacity-25 rounded-circle p-3">
+                                <i class="fas fa-file-invoice fa-2x text-info"></i>
+                            </div>
                         </div>
                     </div>
                 </div>
             </div>
-        </div>
+        </a>
     </div>
 
     <div class="col-md-6 col-xl-3 mb-4">
