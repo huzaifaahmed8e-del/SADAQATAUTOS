@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Order #{{ order.order_number }} - Auto Parts Order Management{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1 class="h2">
+                <i class="fas fa-edit me-2"></i>
+                Edit Order #{{ order.order_number }}
+            </h1>
+            <div>
+                <a href="{{ url_for('orders') }}" class="btn btn-outline-secondary">
+                    <i class="fas fa-arrow-left me-1"></i> Back to Orders
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-file-invoice me-2"></i>
+                    Order Details
+                </h5>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('update_order', order_id=order.id) }}" id="orderForm">
+                    <!-- Customer Information -->
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <label for="customerName" class="form-label">Customer Name *</label>
+                            <input type="text" class="form-control" id="customerName" name="customer_name" 
+                                   value="{{ order.customer_name }}" placeholder="Enter customer name" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Order Number</label>
+                            <div class="form-control-plaintext">
+                                <i class="fas fa-hashtag me-1"></i>
+                                <strong class="text-primary">#{{ order.order_number }}</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Order Items Section -->
+                    <div class="mb-4">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h6 class="mb-0">
+                                <i class="fas fa-list me-2"></i>
+                                Order Items
+                            </h6>
+                            <button type="button" class="btn btn-outline-primary btn-sm" onclick="addOrderItem()">
+                                <i class="fas fa-plus me-1"></i> Add Item
+                            </button>
+                        </div>
+                        
+                        <div id="orderItemsContainer">
+                            <!-- Pre-populate existing order items -->
+                            {% for item in order.items %}
+                            <div class="order-item border p-3 mb-3 rounded">
+                                <div class="row align-items-end">
+                                    <div class="col-md-5">
+                                        <label class="form-label">Product Search</label>
+                                        <div class="position-relative">
+                                            <input type="text" class="form-control product-search" 
+                                                   placeholder="Search products..." 
+                                                   value="{{ item.product_name }}"
+                                                   data-product-id="{{ item.product_id or '' }}"
+                                                   data-product-code="{{ item.product_code or '' }}"
+                                                   data-product-price="{{ item.unit_price }}">
+                                            <div class="search-results position-absolute w-100" style="z-index: 1000; display: none;"></div>
+                                        </div>
+                                        <input type="hidden" name="product_id[]" value="{{ item.product_id or '' }}">
+                                        <input type="hidden" name="product_name[]" value="{{ item.product_name }}">
+                                        <input type="hidden" name="product_code[]" value="{{ item.product_code or '' }}">
+                                    </div>
+                                    <div class="col-md-2">
+                                        <label class="form-label">Quantity</label>
+                                        <input type="number" class="form-control qty-input" name="quantity[]" 
+                                               min="1" step="1" placeholder="1" value="{{ item.qty }}" required>
+                                    </div>
+                                    <div class="col-md-2">
+                                        <label class="form-label">Unit Price</label>
+                                        <input type="number" class="form-control price-input" name="unit_price[]" 
+                                               min="0" step="0.01" placeholder="0.00" value="{{ item.unit_price }}" required>
+                                    </div>
+                                    <div class="col-md-2">
+                                        <label class="form-label">Line Total</label>
+                                        <div class="form-control-plaintext line-total">Rs {{ "%.2f"|format(item.line_total) }}</div>
+                                    </div>
+                                    <div class="col-md-1">
+                                        <button type="button" class="btn btn-outline-danger btn-sm remove-item">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <!-- Order Total -->
+                    <div class="order-total">
+                        <div class="row">
+                            <div class="col-md-8">
+                                <h5 class="mb-0">Order Summary</h5>
+                                <p class="text-muted mb-0">Review your order before updating</p>
+                            </div>
+                            <div class="col-md-4 text-end">
+                                <h3 class="mb-0">Total: <span class="total-amount" id="orderTotal">Rs {{ "%.2f"|format(order.total_amount) }}</span></h3>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="row mt-4">
+                        <div class="col-12">
+                            <div class="d-flex gap-2 justify-content-end">
+                                <a href="{{ url_for('orders') }}" class="btn btn-outline-secondary">
+                                    <i class="fas fa-times me-1"></i> Cancel
+                                </a>
+                                <button type="submit" class="btn btn-warning">
+                                    <i class="fas fa-save me-1"></i> Update Order
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Alert for Editing -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="alert alert-warning">
+            <i class="fas fa-exclamation-triangle me-2"></i>
+            <strong>Note:</strong> Editing this order will update all order items and recalculate the total amount. 
+            The original PDF will remain unchanged, but you can generate a new PDF after updating.
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+<script>
+// Initialize the order form with existing items and calculate totals
+document.addEventListener('DOMContentLoaded', function() {
+    initializeProductSearch();
+    calculateOrderTotal();
+    setupOrderItemEvents();
+});
+</script>
+{% endblock %}

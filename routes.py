@@ -209,6 +209,81 @@ def create_order():
     flash(f'Order #{order.order_number} created successfully', 'success')
     return redirect(url_for('download_pdf', order_id=order.id))
 
+@app.route('/edit_order/<int:order_id>')
+def edit_order(order_id):
+    order = Order.query.get_or_404(order_id)
+    return render_template('edit_order.html', order=order)
+
+@app.route('/update_order/<int:order_id>', methods=['POST'])
+def update_order(order_id):
+    order = Order.query.get_or_404(order_id)
+    
+    customer_name = request.form.get('customer_name', '').strip()
+    
+    if not customer_name:
+        flash('Customer name is required', 'error')
+        return redirect(url_for('edit_order', order_id=order_id))
+    
+    # Get all form data for order items
+    product_ids = request.form.getlist('product_id[]')
+    product_names = request.form.getlist('product_name[]')
+    product_codes = request.form.getlist('product_code[]')
+    quantities = request.form.getlist('quantity[]')
+    unit_prices = request.form.getlist('unit_price[]')
+    
+    if not product_names or len(product_names) == 0:
+        flash('At least one product is required', 'error')
+        return redirect(url_for('edit_order', order_id=order_id))
+    
+    # Update customer name
+    order.customer_name = customer_name
+    
+    # Delete existing order items
+    OrderItem.query.filter_by(order_id=order.id).delete()
+    
+    total_amount = 0.0
+    
+    # Add updated order items
+    for i in range(len(product_names)):
+        if not product_names[i].strip():
+            continue
+            
+        try:
+            qty = int(quantities[i])
+            unit_price = float(unit_prices[i])
+        except (ValueError, IndexError):
+            continue
+            
+        if qty <= 0 or unit_price < 0:
+            continue
+            
+        line_total = qty * unit_price
+        total_amount += line_total
+        
+        product_id = None
+        if product_ids[i] and product_ids[i] != '':
+            try:
+                product_id = int(product_ids[i])
+            except ValueError:
+                product_id = None
+        
+        order_item = OrderItem(
+            order_id=order.id,
+            product_id=product_id,
+            product_name=product_names[i].strip(),
+            product_code=product_codes[i].strip() if product_codes[i] else None,
+            qty=qty,
+            unit_price=unit_price,
+            line_total=line_total
+        )
+        db.session.add(order_item)
+    
+    order.total_amount = total_amount
+    db.session.commit()
+    
+    flash(f'Order #{order.order_number} updated successfully', 'success')
+    return redirect(url_for('orders'))
+
 @app.route('/download_pdf/<int:order_id>')
 def download_pdf(order_id):
     order = Order.query.get_or_404(order_id)
