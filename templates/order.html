@@ -34,8 +34,13 @@
                     <div class="row mb-4">
                         <div class="col-md-6">
                             <label for="customerName" class="form-label">Customer Name *</label>
-                            <input type="text" class="form-control" id="customerName" name="customer_name" 
-                                   placeholder="Enter customer name" required>
+                            <div class="position-relative">
+                                <input type="text" class="form-control" id="customerName" name="customer_name" 
+                                       placeholder="Start typing customer name..." required autocomplete="off">
+                                <div id="customerSuggestions" class="dropdown-menu w-100" style="display: none; max-height: 200px; overflow-y: auto;">
+                                    <!-- Customer suggestions will appear here -->
+                                </div>
+                            </div>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label">Order Number</label>
@@ -130,6 +135,59 @@
 
 {% block extra_scripts %}
 <script>
+// Customer search functionality
+let customerSearchTimeout;
+const customerInput = document.getElementById('customerName');
+const customerSuggestions = document.getElementById('customerSuggestions');
+
+customerInput.addEventListener('input', function() {
+    const query = this.value.trim();
+    
+    clearTimeout(customerSearchTimeout);
+    
+    if (query.length === 0) {
+        customerSuggestions.style.display = 'none';
+        return;
+    }
+    
+    customerSearchTimeout = setTimeout(() => {
+        fetch(`/api/customers/search?q=${encodeURIComponent(query)}`)
+            .then(response => response.json())
+            .then(customers => {
+                customerSuggestions.innerHTML = '';
+                
+                if (customers.length > 0) {
+                    customers.forEach(customer => {
+                        const item = document.createElement('a');
+                        item.className = 'dropdown-item';
+                        item.href = '#';
+                        item.textContent = customer.name;
+                        item.onclick = function(e) {
+                            e.preventDefault();
+                            customerInput.value = customer.name;
+                            customerSuggestions.style.display = 'none';
+                        };
+                        customerSuggestions.appendChild(item);
+                    });
+                    customerSuggestions.style.display = 'block';
+                } else {
+                    customerSuggestions.style.display = 'none';
+                }
+            })
+            .catch(error => {
+                console.error('Error searching customers:', error);
+                customerSuggestions.style.display = 'none';
+            });
+    }, 300);
+});
+
+// Hide suggestions when clicking outside
+document.addEventListener('click', function(e) {
+    if (!customerInput.contains(e.target) && !customerSuggestions.contains(e.target)) {
+        customerSuggestions.style.display = 'none';
+    }
+});
+
 // Ensure at least one order item is present on page load
 document.addEventListener('DOMContentLoaded', function() {
     const container = document.getElementById('orderItemsContainer');

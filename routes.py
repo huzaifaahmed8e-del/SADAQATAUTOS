@@ -1,6 +1,6 @@
 from flask import render_template, request, redirect, url_for, flash, jsonify, send_file
 from app import app, db
-from models import Product, Order, OrderItem
+from models import Product, Order, OrderItem, Customer
 from pdf_generator import generate_order_pdf
 from datetime import datetime
 import io
@@ -81,6 +81,33 @@ def search_products():
     
     return jsonify(results)
 
+@app.route('/customers')
+def customers():
+    search = request.args.get('search', '')
+    if search:
+        customers = Customer.query.filter(Customer.name.ilike(f'%{search}%')).order_by(Customer.name).all()
+    else:
+        customers = Customer.query.order_by(Customer.name).all()
+    return render_template('customers.html', customers=customers, search=search)
+
+@app.route('/api/customers/search')
+def search_customers():
+    query = request.args.get('q', '')
+    if len(query) < 1:
+        return jsonify([])
+    
+    customers = Customer.query.filter(Customer.name.ilike(f'%{query}%')).limit(10).all()
+    
+    results = []
+    for customer in customers:
+        results.append({
+            'id': customer.id,
+            'name': customer.name,
+            'display': customer.name
+        })
+    
+    return jsonify(results)
+
 @app.route('/add_product', methods=['POST'])
 def add_product():
     code = request.form.get('code', '').strip()
@@ -157,12 +184,20 @@ def create_order():
         flash('At least one product is required', 'error')
         return redirect(url_for('order'))
     
+    # Find or create customer
+    customer = Customer.query.filter_by(name=customer_name).first()
+    if not customer:
+        customer = Customer()
+        customer.name = customer_name
+        db.session.add(customer)
+        db.session.flush()  # Get the customer ID
+    
     # Create the order
-    order = Order(
-        order_number=Order.get_next_order_number(),
-        customer_name=customer_name,
-        total_amount=0.0
-    )
+    order = Order()
+    order.order_number = Order.get_next_order_number()
+    order.customer_name = customer_name
+    order.customer_id = customer.id
+    order.total_amount = 0.0
     db.session.add(order)
     db.session.flush()  # Get the order ID
     
