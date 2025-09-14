@@ -4,6 +4,7 @@ from models import Product, Order, OrderItem, Customer
 from pdf_generator import generate_order_pdf
 from datetime import datetime
 import io
+import csv
 
 @app.route('/')
 def index():
@@ -337,3 +338,53 @@ def download_pdf(order_id):
 def view_order(order_id):
     order = Order.query.get_or_404(order_id)
     return render_template('view_order.html', order=order)
+
+@app.route('/upload_products', methods=['POST'])
+def upload_products():
+    if 'file' not in request.files:
+        flash('No file part', 'error')
+        return redirect(url_for('products'))
+    
+    file = request.files['file']
+    
+    if file.filename == '':
+        flash('No selected file', 'error')
+        return redirect(url_for('products'))
+        
+    if file and file.filename.endswith('.csv'):
+        stream = io.StringIO(file.stream.read().decode("UTF8"))
+        csv_reader = csv.DictReader(stream)
+        
+        products_added_count = 0
+        errors = []
+        
+        for row in csv_reader:
+            try:
+                code = row.get('code')
+                description = row.get('description')
+                price = float(row.get('price', 0.0))
+                
+                if description:
+                    product = Product(code=code if code else None, description=description, price=price)
+                    db.session.add(product)
+                    products_added_count += 1
+                else:
+                    errors.append(f"Row missing description: {row}")
+            except ValueError as e:
+                errors.append(f"Error parsing row {row}: Invalid price format - {e}")
+            except KeyError as e:
+                errors.append(f"Error parsing row {row}: Missing column - {e}")
+        
+        db.session.commit()
+        
+        if products_added_count > 0:
+            flash(f'Successfully added {products_added_count} products.', 'success')
+        if errors:
+            flash(f'Finished with errors: {len(errors)} rows could not be imported. Check server logs for details.', 'warning')
+            for error in errors:
+                app.logger.error(f"CSV Upload Error: {error}")
+                
+    else:
+        flash('Invalid file type. Please upload a CSV file.', 'error')
+    
+    return redirect(url_for('products'))
