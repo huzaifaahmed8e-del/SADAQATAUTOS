@@ -61,3 +61,6 @@ with app.app_context():
             print(f"Initialized {len(products_to_add)} products from product.csv in database")
         else:
             print("No products found in product.csv to initialize.")
+if __name__ == "__main__":
+    port = int(os.environ.get("PORT", 5000))
+    app.run(host="0.0.0.0", port=port)
